@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f6f8"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="color-scheme" content="light"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-75tsI3Ke5puCwUn34YUuay2qh/dV4PXSXOBRs0ht7Cg='; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <title>招聘总览看板</title><style>
 :root{color-scheme:light;--ink:#192d32;--muted:#65777a;--line:#e5eceb;--green:#176d58;--teal:#278a88;--red:#c33c45;--amber:#a15d0d;--bg:#f4f6f8;--shadow:0 8px 28px #1a38300d}
 *{box-sizing:border-box}
@@ -12,6 +12,25 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","M
 .hero h1{font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.045em;margin:8px 0}
 .hero p,.subtle{color:var(--muted);margin:0}
 .stamp{text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}
+.sync-head,.sync-actions,.status-switch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
+.sync-head{justify-content:flex-end}
+.sync-head button,.sync-actions button{border:1px solid #c9dfd9;border-radius:18px;padding:6px 12px;background:#fff;color:var(--green);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+#sync-toggle{min-width:104px;font-weight:600}
+#sync-toggle.warn,#sync-message{color:#99580c}
+#sync-panel{padding:16px;line-height:1.6;margin-bottom:16px;font-size:13px;overflow-wrap:anywhere}
+#sync-panel p{margin:0 0 10px;color:var(--muted)}
+#sync-token{width:min(100%,360px);min-width:0;border-radius:8px;padding:8px;border:1px solid #c9dfd9;font-size:16px}
+#sync-save{background:var(--green);color:white}
+.sync-actions button:disabled{opacity:.6;cursor:wait}
+#sync-message:not(:empty){margin-top:8px}
+.status-switch{gap:2px;padding:3px;background:#f5f7f7;border:1px solid #e4eaea;border-radius:10px}
+.status-switch button.tag{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--muted);border-radius:7px;min-height:30px;white-space:nowrap}
+.status-switch button[aria-pressed=true]{color:#455356;background:#e0e6e7}
+.status-switch button.red[aria-pressed=true]{background:#fdebed;color:#b4373f}
+.status-switch button.green[aria-pressed=true]{background:#e0f2e9;color:#17694e}
+.status-switch button:hover{border-color:#bccdca}
+.batch.is-dropped{border-color:#e1e6e8;background:#fafbfb}
+.batch.is-dropped h3{color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}
 .card,.panel,.batch{background:#fff;border:1px solid #edf1f1;border-radius:17px;box-shadow:var(--shadow)}
 .kpi{padding:20px 22px}
@@ -26,8 +45,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","M
 .cal-btn:hover{background:#f2f6f5;border-color:#c6d8d3}
 .cal-legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:12px}
 .cal-legend-item{display:inline-flex;align-items:center;gap:5px}
-.cal-legend label{margin-left:auto;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
-.cal-legend input{accent-color:var(--green)}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-dow{text-align:center;font-size:11px;color:var(--muted);padding:4px 0 6px;font-weight:600}
 .cal-dow.wk{color:#9aa7a9}
@@ -43,7 +60,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","M
 .ev-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
 .ev-dot.st-applied{background:var(--red);border:1.5px solid var(--red)}
 .ev-dot.st-pending{background:var(--green);border:1.5px solid var(--green)}
-.ev-dot.st-dropped{background:#9aa7a9;border:1.5px solid #9aa7a9}
 .ev-dot.ev-online{background:#fff !important}
 .cal-detail{border-left:1px solid var(--line);padding-left:22px;min-height:270px;display:flex;flex-direction:column;gap:12px}
 .cal-detail-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -132,6 +148,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 @media(max-width:850px){.shell{width:min(calc(100% - 24px),680px);margin-top:25px}
 .hero{align-items:start;flex-direction:column}
 .stamp{text-align:left}
+.sync-head{justify-content:flex-start}
 .kpis{grid-template-columns:repeat(2,1fr)}
 .thresholds{grid-template-columns:1fr}
 .batch-top{flex-direction:column}
@@ -155,7 +172,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   .cal-title{font-size:15px}
   .cal-btn{padding:4px 8px;font-size:12px}
   .cal-legend{gap:6px 8px;font-size:11px;margin-bottom:8px}
-  .cal-legend label{margin-left:0}
+  .status-switch button.tag{padding:6px 9px;min-height:34px}
   .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
   .cal-cell{min-width:0;width:100%;min-height:38px;padding:4px 0 3px;border-radius:8px;gap:3px}
   .cal-num{font-size:12px}
@@ -201,14 +218,21 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 
 .filter-label{color:var(--muted);font-size:13px;min-width:56px}.actions{flex-wrap:wrap}.copy-input{position:fixed;left:-100vw;top:0}#feedback:not(:empty){color:var(--green);padding:4px 0}.kpi:first-child{border-top:3px solid var(--green)}.kpi:nth-child(3) strong{color:var(--red)}#warnings .conflict{border-left:3px solid currentColor}
 </style></head><body><main class="shell">
-<header class="hero"><div><h1>招聘总览</h1><p>2027 届 · 985 数学本科（非师范）· 广深温公办教师编与事业单位招聘</p></div><div id="updated" class="stamp"></div></header>
+<header class="hero"><div><h1>招聘总览</h1><p>2027 届 · 985 数学本科（非师范）· 广深温公办教师编与事业单位招聘</p></div><div class="sync-head"><div id="updated" class="stamp"></div><button type="button" id="sync-toggle" aria-expanded="false" aria-controls="sync-panel">☁ 未连接</button></div></header>
+<section id="sync-panel" class="card" hidden aria-label="同步设置">
+<p>GitHub → Settings → Developer settings → Fine-grained tokens → 仅选 2027-recruit-board<br>
+Repository permissions → Contents: Read and write。Token 仅存本机浏览器，保存时会将本机覆盖同步至公开仓库。</p>
+<div class="sync-actions"><input type="password" id="sync-token" autocomplete="off" spellcheck="false" aria-label="Fine-grained PAT" placeholder="输入或替换 Fine-grained PAT">
+<button type="button" id="sync-save">保存并同步</button><button type="button" id="sync-refresh">立即刷新云端</button>
+<button type="button" id="sync-exit">退出同步（清除本机 Token）</button><button type="button" id="sync-clear">清除本机临时覆盖</button>
+<button type="button" id="sync-retry" hidden>重试</button></div><div id="sync-message" role="status"></div></section>
 <section class="kpis" aria-label="招聘统计"><article class="card kpi"><small>跟踪批次</small><strong id="kpi-batches"></strong></article>
 <article class="card kpi"><small>可报岗位代码 / 招聘人数</small><strong id="kpi-eligible"></strong></article>
 <article class="card kpi"><small>七天内关键节点</small><strong id="kpi-urgent"></strong></article>
 <article class="card kpi"><small>健康信源 / 启用信源</small><strong id="kpi-health"></strong></article></section>
 <section class="card cal-panel" aria-label="招考日程日历">
 <div class="cal-box"><div class="cal-head"><span id="cal-month-label" class="cal-title"></span><div class="cal-nav"><button type="button" id="cal-prev" class="cal-btn" aria-label="上月">‹</button><button type="button" id="cal-today" class="cal-btn">今天</button><button type="button" id="cal-next" class="cal-btn" aria-label="下月">›</button></div></div>
-<div class="cal-legend"><span class="cal-legend-item"><span class="ev-dot st-applied"></span>已报/选调</span><span class="cal-legend-item"><span class="ev-dot st-pending"></span>待定</span><span class="cal-legend-item"><span class="ev-dot st-dropped"></span>放弃</span><span class="cal-legend-item">●赴考 ○线上</span><label><input type="checkbox" id="cal-show-dropped">显示放弃</label></div>
+<div class="cal-legend"><span class="cal-legend-item"><span class="ev-dot st-applied"></span>意向/已报</span><span class="cal-legend-item"><span class="ev-dot st-pending"></span>待定</span><span class="cal-legend-item">●赴考 ○线上</span></div>
 <div id="cal-grid" class="cal-grid"></div></div>
 <div class="cal-detail"><div class="cal-detail-head"><h2 id="cal-detail-title">近期 7 天节点与日程提示</h2><button type="button" id="cal-reset" class="cal-btn" style="display:none">返回近期</button></div><div id="cal-detail-body"></div></div>
 </section>
@@ -222,19 +246,21 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 <div class="section-heading"><h2>招聘批次</h2><span id="result-count"></span></div><div id="feedback" role="status"></div><section id="cards" class="cards"></section>
 <details class="card health"><summary>信源健康监控 · <span id="health-count"></span> 个信源</summary><div class="table-wrap"><table><thead><tr><th>信源</th><th>状态</th><th>最后成功</th><th>命中数</th><th>连续失败</th><th>最近错误</th></tr></thead><tbody id="health-body"></tbody></table></div></details>
 <footer>本筛选仅作硬门槛初筛，不替代官方资格审核，报名前请核对官方原公告及原版附件。</footer><noscript>请启用 JavaScript 以查看交互式招聘看板。</noscript></main>
-<script type="application/json" id="board-data">{"batches":[{"id":"gd_ss_202612_46","title":"广东实验中学2026年公开招聘工作人员（第二批）公告","short_name":"广东实验中学 · 2027 应届教师 46 人（二批）","region":"广州","category":"教师编","employment_type":"事业编制","stages":["小学数学"],"status":"待定","publish_date":"2026-12-03","source_url":"https://hrss.gd.gov.cn/zwgk/sydwzp/zpgg/content/post_4989075.html","watch_keywords":["广东实验中学2026年公开招聘工作人员（第二批）","广东实验中学（第二批）","广东实验中学第二批","广东实验中学笔试","广东实验中学面试","广东实验中学资格复审","广东实验中学准考证"],"stats":{"total_codes":14,"total_headcount":46,"eligible_codes":1,"eligible_headcount":4,"review_codes":0},"timeline":{"apply_start":"2026-12-08 09:00","apply_end":"2026-12-14 16:00","confirm_time":"2026-12-17 09:00 至 2026-12-18 16:00（未确认报名不成功）","written_exam":null,"interview_time":null,"apply_url":"http://zsxt.gdsyzx.edu.cn/bm?xs=zjin64"},"conflict":{"level":"none","note":""},"hidden_thresholds":{"teaching_cert":"可容缺先报：2027届应届生暂未取得教资证、普通话证的，须在 2027-08-31 前取得并提交","pre_signup":"省实报考系统线上报名，限报1岗，需上传证件照、身份证、推荐表与成绩单；12-17至12-18笔试确认，12-23打印准考证","exam_subjects":"笔试 40%（基本能力+专业素质，60分合格）+ 面试 60%（1:3进面，试讲占比100%，60分合格）；笔试面试时间另行通知"},"summary_note":"广东省教育厅直属省属事业编（广州），面向 2027 届应届生；全表 2 个数学岗（9 人）中小学部 B02（4 人）向本科开放。","jobs":[{"verdict":"可报","source_ref":"附件1 R14 (#11)","code":"B02","title":"小学数学教师","unit":"广东实验中学 · 小学部","stage":"小学数学","headcount":4,"edu_req":"本科以上","degree_req":"学士以上","major_req":"本科：(B0401)教育学类、(B0701)数学类、(B0711)统计学类；研究生：(A020208)统计学（部分）、(A020213)应用统计硕士、(A040102)课程与教学论、(A040113)学科教学硕士、(A040115)小学教育硕士、(A0701)数学、(A0714)统计学","other_req":"【对象/户籍/师范】2027年应届毕业生（未落实工作单位）、不限户籍、不限师范；【原表条件】38周岁以下；准入类专业技术职业资格：教师资格（2027届可容缺至2027-08-31前取得并提交）；本科或研究生阶段所学专业须符合专业要求","funding":"省属事业单位编制（专业技术岗位十二级以上）","notes":"数学与应用数学(B070101)∈数学类(B0701)精确匹配；报名 2026-12-14 16:00 截止"}],"official_link":"https://hrss.gd.gov.cn/zwgk/sydwzp/zpgg/content/post_4989075.html","apply_link":"http://zsxt.gdsyzx.edu.cn/bm?xs=zjin64","folder_link":"","report_link":""},{"id":"sz_ft_202612_190","title":"深圳市福田区公办学校2026年12月面向2027年应届毕业生公开招聘教师公告（一）","short_name":"深圳福田 · 2027 应届教师 190 人（一）","region":"深圳","category":"教师编","employment_type":"事业编制","stages":["中小学统筹"],"status":"待定","publish_date":"2026-12-09","source_url":"https://www.szftedu.cn/xxgk/tzgg/202612/t20261209_183582.html","watch_keywords":["福田区公办学校2026年12月","福田区2026年12月面向2027","FT2026016C0058"],"stats":{"total_codes":70,"total_headcount":190,"eligible_codes":1,"eligible_headcount":2,"review_codes":0},"timeline":{"apply_start":"2026-12-15 09:00","apply_end":"2026-12-21 18:00","confirm_time":"2026-12-22 09:00-18:00（确认后无故缺考入诚信档案）","written_exam":"2026-12-25（暂定，深圳）","interview_time":"2027-01-09（暂定，深圳）","apply_url":"https://bm.gd-pa.cn/dzsys/szft"},"conflict":{"level":"travel_warning","note":"2026-12-25 笔试与 2027 年度广东选调笔试（2026-12-27）相差 2 天"},"hidden_thresholds":{"teaching_cert":"可容缺先报：签《附件5》承诺 2028-08-31 前取得初中或高中数学教资","pre_signup":"纯线上报名，需上传学籍验证报告、加盖院系公章成绩单与推荐表/意见 PDF","exam_subjects":"笔试 40% + 面试 60%（1:5 进面，面试合格线 70 分，具体笔试科目见准考证）"},"summary_note":"面向 2027 届应届生；全表 11 个数学岗中 10 岗限研究生，本科仅 1 岗（荔园外国语教育集团，2 人）。","jobs":[{"verdict":"可报","source_ref":"附件1 P6 #58","code":"FT2026016C0058","title":"中小学数学（荔园外国语教育集团）","unit":"深圳市福田区教育局 · 区属学校","stage":"中小学统筹","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济统计学（B020102）；数字经济（B020107）；金融数学（B020305）；精算学（B020308）；教育学（B040101）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】1、18-38周岁；2、以研究生学历报考任一学段符合即可；3、教育学/小学教育须数学方向；4、具有初中或高中数学教资（可签附件5容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》R340 数学与应用数学(B070101)∈数学类(B0701)精确匹配；本硕同台竞争偏高"}],"official_link":"https://www.szftedu.cn/xxgk/tzgg/202612/t20261209_183582.html","apply_link":"https://bm.gd-pa.cn/dzsys/szft","folder_link":"","report_link":""},{"id":"gz_lw_202612_182","title":"2026年广州市荔湾区教育局公开招聘第二批事业编制教师公告","short_name":"广州荔湾 · 第二批事业编教师 182 人","region":"广州","category":"教师编","employment_type":"事业编制","stages":["高中数学","初中数学","小学数学"],"status":"待定","publish_date":"2026-12-11","source_url":"https://www.lw.gov.cn/ywdt/tzgg/content/post_11149553.html","watch_keywords":["荔湾区教育局公开招聘第二批","荔湾区第二批事业编制教师","荔湾区2026年公开招聘第二批"],"stats":{"total_codes":113,"total_headcount":182,"eligible_codes":15,"eligible_headcount":28,"review_codes":0},"timeline":{"apply_start":"2026-12-17 09:00","apply_end":"2026-12-23 17:00","confirm_time":"2026-12-24 09:00 至 2026-12-25 17:00（未确认视为放弃考试资格）","written_exam":null,"interview_time":null,"apply_url":"https://www.qgsydw.com"},"conflict":{"level":"none","note":""},"hidden_thresholds":{"teaching_cert":"可容缺先报：须承诺在 2027-12-31（含）前取得对应学段（含）以上数学教师资格证（以证书落款时间为准）","pre_signup":"全国事业单位招聘网线上报名，限报1岗，须上传就业协议书/推荐表、成绩单等2027年毕业生证明材料；资格复审须本人带原件与复印件到场","exam_subjects":"笔试 40%（学科专业知识、教育学、心理学、教育法规等，120 分钟，60 分合格）+ 面试 60%（1:5 进面，专业技能测试/试教，60 分合格）"},"summary_note":"面向 2027 年毕业生（含国优计划、公费师范生）；全表 16 个数学岗（30 人）中 15 岗（28 人）向本科开放。","jobs":[{"verdict":"可报","source_ref":"附件2 R9","code":"1-5","title":"高中数学教师A","unit":"广州市真光中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R10","code":"1-6","title":"高中数学教师B","unit":"广州市真光中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R11","code":"1-7","title":"高中数学教师C","unit":"广州市真光中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R12","code":"1-8","title":"高中数学教师D","unit":"广州市真光中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R33","code":"2-1","title":"初中数学教师","unit":"广州市真光中学东漖学校","stage":"初中数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R35","code":"3-1","title":"小学数学教师","unit":"广州市真光中学附属西塱小学","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学与应用数学（B070101）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学与应用数学(B070101)精确匹配"},{"verdict":"可报","source_ref":"附件2 R40","code":"5-3","title":"高中数学教师","unit":"广州市第一中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R51","code":"7-1","title":"小学数学教师","unit":"广州市第一中学附属环市西路小学","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：教育学（B040101）、小学教育（B040107）、数学与应用数学（B070101）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、教育学（B040101）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学与应用数学(B070101)精确匹配"},{"verdict":"可报","source_ref":"附件2 R55","code":"8-4","title":"高中数学教师A","unit":"广州市第四中学","stage":"高中数学","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R56","code":"8-5","title":"高中数学教师B","unit":"广州市第四中学","stage":"高中数学","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R70","code":"11-2","title":"小学数学教师","unit":"广州市西关外国语学校附属流花小学","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）、小学教育（B040107）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R85","code":"20-2","title":"小学数学教师","unit":"广州市荔湾区康有为纪念小学","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：教育学（B040101）、小学教育（B040107）、数学与应用数学（B070101）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、教育学（B040101）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学与应用数学(B070101)精确匹配"},{"verdict":"可报","source_ref":"附件2 R88","code":"22-1","title":"小学数学教师","unit":"广州市何香凝纪念学校","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：小学教育（B040107）、数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R92","code":"25-1","title":"小学数学教师","unit":"广州市荔湾区合兴苑小学鸿图苑学校","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学与应用数学（B070101）、教育学（B040101）、小学教育（B040107）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、教育学（B040101）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学与应用数学(B070101)精确匹配"},{"verdict":"可报","source_ref":"附件2 R102","code":"29-4","title":"高中数学教师B","unit":"广州市南海中学","stage":"高中数学","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"}],"official_link":"https://www.lw.gov.cn/ywdt/tzgg/content/post_11149553.html","apply_link":"https://www.qgsydw.com","folder_link":"","report_link":""},{"id":"sz_ns_202612_303","title":"深圳市南山区公办中小学2026年下半年面向2027年应届毕业生公开招聘教师公告","short_name":"深圳南山 · 2027 应届教师 303 人","region":"深圳","category":"教师编","employment_type":"事业编制","stages":["中小学统筹"],"status":"待定","publish_date":"2026-12-11","source_url":"https://www.szns.gov.cn/nsqjyj/gkmlpt/content/13/13110/post_13110127.html","watch_keywords":["南山区公办中小学2026年下半年","南山区2026年下半年面向2027","NS2026004C0118","NS2026004C0165","NS2026004C0179","NS2026004C0182"],"stats":{"total_codes":193,"total_headcount":303,"eligible_codes":4,"eligible_headcount":5,"review_codes":0},"timeline":{"apply_start":"2026-12-17 09:00","apply_end":"2026-12-23 18:00","confirm_time":"2026-12-24 09:00-18:00（未确认视为放弃笔试资格）","written_exam":"2026-12-26（深圳）","interview_time":null,"apply_url":"https://www.qgsydw.com/xxywzlzt/bmzt/2567"},"conflict":{"level":"travel_warning","note":"2026-12-26 笔试与 2027 年度广东选调笔试（2026-12-27）相差 1 天"},"hidden_thresholds":{"teaching_cert":"可容缺先报：签《附件3》承诺 2028-08-31 前取得初中及以上数学教师资格证","pre_signup":"全国事业单位招聘网线上报名，限报1岗，需上传身份证、推荐表/在读证明、加盖公章成绩单及手写签名《承诺书》PDF","exam_subjects":"笔试 40%（中小学数学考 B 卷：教育学、心理学+行测，客观题）+ 结构化面试 60%（1:5 进面，面试合格线 70 分）"},"summary_note":"面向 2027 届应届生；全表 33 个数学岗（58 人）中 29 岗限研究生，本科开放 4 岗（均为中小学数学，共 5 人）。","jobs":[{"verdict":"可报","source_ref":"附件1 P24 #118","code":"NS2026004C0118","title":"中小学数学教师（备注：同泽学校）","unit":"深圳市南山区第二外国语学校（集团）","stage":"中小学统筹","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济学类（B0201）；金融学类（B0203）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）；计算机类（B0809）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】38岁以下；学科教学硕士区分方向的，专业方向需与岗位相关；具有初中及以上数学教师资格证（可签附件3容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》数学与应用数学(B070101)∈数学类(B0701)精确匹配；备注：同泽学校"},{"verdict":"可报","source_ref":"附件1 P34 #165","code":"NS2026004C0165","title":"中小学数学教师","unit":"深圳市南山区教育科学研究院附属学校教育集团","stage":"中小学统筹","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济学类（B0201）；金融学类（B0203）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）；计算机类（B0809）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】38岁以下；学科教学硕士区分方向的，专业方向需与岗位相关；具有初中及以上数学教师资格证（可签附件3容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》数学与应用数学(B070101)∈数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件1 P37 #179","code":"NS2026004C0179","title":"中小学数学教师","unit":"深圳市南山区前海创新教育集团","stage":"中小学统筹","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济学类（B0201）；金融学类（B0203）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）；计算机类（B0809）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】38岁以下；学科教学硕士区分方向的，专业方向需与岗位相关；具有初中及以上数学教师资格证（可签附件3容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》数学与应用数学(B070101)∈数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件1 P38 #182","code":"NS2026004C0182","title":"中小学数学教师","unit":"深圳市南山实验教育集团西丽湖学校","stage":"中小学统筹","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济学类（B0201）；金融学类（B0203）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）；计算机类（B0809）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】38岁以下；学科教学硕士区分方向的，专业方向需与岗位相关；具有初中及以上数学教师资格证（可签附件3容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》数学与应用数学(B070101)∈数学类(B0701)精确匹配"}],"official_link":"https://www.szns.gov.cn/nsqjyj/gkmlpt/content/13/13110/post_13110127.html","apply_link":"https://www.qgsydw.com/xxywzlzt/bmzt/2567","folder_link":"","report_link":""}],"fixed_schedule":[{"date":"2026-12-27","title":"2027 年度广东选调笔试","kind":"笔试","location":"广东考区","status":"已报"},{"date":"2027-01-14（预计，1月中旬）","title":"2027 国考笔试成绩公布（预计）","kind":"查分","location":"线上（bm.scs.gov.cn/kl2027）","status":"已报"},{"date":"2027-01-14（预计，1月中旬）","title":"2027 广东省考笔试成绩公布（预计）","kind":"查分","location":"线上（广东省考录用系统）","status":"已报"}],"health":[{"name":"深圳市教育局·公办学校教师招聘","status":"ok","last_ok":"2026-12-13T20:01:08+08:00","matched_links":3,"consecutive_failures":0,"error":""},{"name":"深圳市福田区政府在线·福田区招考专栏","status":"ok","last_ok":"2026-12-13T20:01:09+08:00","matched_links":3,"consecutive_failures":0,"error":""},{"name":"深圳市龙岗区教育局·人事信息","status":"ok","last_ok":"2026-12-13T20:01:10+08:00","matched_links":11,"consecutive_failures":0,"error":""},{"name":"深圳市人社局·通知公告","status":"ok","last_ok":"2026-12-13T20:01:10+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"深圳市考试院·通知公告","status":"ok","last_ok":"2026-12-13T20:01:11+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市人社局·事业单位招聘公告","status":"ok","last_ok":"2026-12-13T20:01:11+08:00","matched_links":15,"consecutive_failures":0,"error":""},{"name":"广州市教育局·网上公示与招聘","status":"ok","last_ok":"2026-12-13T20:01:12+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市天河区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:12+08:00","matched_links":2,"consecutive_failures":0,"error":""},{"name":"广州市越秀区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:13+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市海珠区·招聘信息","status":"ok","last_ok":"2026-12-13T20:01:14+08:00","matched_links":12,"consecutive_failures":0,"error":""},{"name":"广州市黄埔区·招聘公告","status":"ok","last_ok":"2026-12-13T20:01:15+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市白云区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:15+08:00","matched_links":2,"consecutive_failures":0,"error":""},{"name":"广州市荔湾区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:16+08:00","matched_links":2,"consecutive_failures":0,"error":""},{"name":"广东省人社厅·事业单位招聘公告","status":"ok","last_ok":"2026-12-13T20:01:17+08:00","matched_links":8,"consecutive_failures":0,"error":""},{"name":"中山大学就业信息网·校招宣讲","status":"ok","last_ok":"2026-12-13T20:01:17+08:00","matched_links":52,"consecutive_failures":0,"error":""},{"name":"温州市人力社保局官网","status":"ok","last_ok":"2026-12-13T20:01:20+08:00","matched_links":4,"consecutive_failures":0,"error":""},{"name":"乐清市人民政府网","status":"ok","last_ok":"2026-12-13T20:01:21+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"广东中公·教师招聘（广深兜底）","status":"ok","last_ok":"2026-12-13T20:01:22+08:00","matched_links":22,"consecutive_failures":0,"error":""},{"name":"广东中公·事业单位（广深/省统考兜底）","status":"ok","last_ok":"2026-12-13T20:01:23+08:00","matched_links":10,"consecutive_failures":0,"error":""},{"name":"广州华图·事业单位与教师招聘","status":"ok","last_ok":"2026-12-13T20:01:24+08:00","matched_links":128,"consecutive_failures":0,"error":""},{"name":"温州中公·温州及各县区教师招聘","status":"ok","last_ok":"2026-12-13T20:01:24+08:00","matched_links":74,"consecutive_failures":0,"error":""},{"name":"温州中公·温州及各县区事业单位招聘","status":"ok","last_ok":"2026-12-13T20:01:25+08:00","matched_links":75,"consecutive_failures":0,"error":""},{"name":"深圳市南山区教育局·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:26+08:00","matched_links":6,"consecutive_failures":0,"error":""},{"name":"深圳市罗湖区教育局·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:26+08:00","matched_links":8,"consecutive_failures":0,"error":""},{"name":"深圳市盐田区教育局·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:27+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"深圳市宝安区教育局·通知公告","status":"ok","last_ok":"2026-12-13T20:01:28+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"深圳市宝安区政府·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:28+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"深圳市龙华区·招考招聘","status":"ok","last_ok":"2026-12-13T20:01:29+08:00","matched_links":7,"consecutive_failures":0,"error":""},{"name":"深圳市光明区·招考招聘","status":"ok","last_ok":"2026-12-13T20:01:30+08:00","matched_links":7,"consecutive_failures":0,"error":""},{"name":"深圳市坪山区·招考招聘","status":"ok","last_ok":"2026-12-13T20:01:30+08:00","matched_links":2,"consecutive_failures":0,"error":""},{"name":"深圳市大鹏新区·公务员及事业单位招考","status":"ok","last_ok":"2026-12-13T20:01:31+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"广州市番禺区·招考信息","status":"ok","last_ok":"2026-12-13T20:01:31+08:00","matched_links":3,"consecutive_failures":0,"error":""},{"name":"广州市花都区教育局·通知公告","status":"ok","last_ok":"2026-12-13T20:01:32+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市增城区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:32+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市南沙区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:33+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"广州市从化区·公告公示","status":"ok","last_ok":"2026-12-13T20:01:34+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"温州市教育局官网","status":"ok","last_ok":"2026-12-13T20:01:35+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"温州市瓯海区教育公共服务平台","status":"ok","last_ok":"2026-12-13T20:01:35+08:00","matched_links":8,"consecutive_failures":0,"error":""},{"name":"温州市鹿城区政府网","status":"ok","last_ok":"2026-12-13T20:01:37+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"温州瑞安市政府网","status":"ok","last_ok":"2026-12-13T20:01:38+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广东省教育厅·公示公告","status":"ok","last_ok":"2026-12-13T20:01:38+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"全国事业单位招聘网·事业单位招聘","status":"ok","last_ok":"2026-12-13T20:01:39+08:00","matched_links":5,"consecutive_failures":0,"error":""},{"name":"深圳市福田区教育局·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:40+08:00","matched_links":3,"consecutive_failures":0,"error":""},{"name":"温州教育人才招聘网（市直及县区）","status":"ok","last_ok":"2026-12-13T20:01:41+08:00","matched_links":13,"consecutive_failures":0,"error":""},{"name":"温州市龙湾区政府网","status":"ok","last_ok":"2026-12-13T20:01:41+08:00","matched_links":5,"consecutive_failures":0,"error":""},{"name":"温州永嘉县政府网","status":"ok","last_ok":"2026-12-13T20:01:43+08:00","matched_links":2,"consecutive_failures":0,"error":""}],"events":[{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"报名开始","time":"2026-12-08 09:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-08"},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"报名截止","time":"2026-12-14 16:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-14"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"报名开始","time":"2026-12-15 09:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-15"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"报名开始","time":"2026-12-17 09:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-17"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"报名开始","time":"2026-12-17 09:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-17"},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"笔试确认开始","time":"2026-12-17 09:00 至 2026-12-18 16:00（未确认报名不成功）","day":"2026-12-17","end_day":"2026-12-18","location":"广州","status":"待定","fixed":false},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"笔试确认截止","time":"2026-12-17 09:00 至 2026-12-18 16:00（未确认报名不成功）","day":"2026-12-18","start_day":"2026-12-17","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"报名截止","time":"2026-12-21 18:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-21"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"笔试确认","time":"2026-12-22 09:00-18:00（确认后无故缺考入诚信档案）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-22"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"报名截止","time":"2026-12-23 17:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-23"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"报名截止","time":"2026-12-23 18:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-23"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"笔试确认开始","time":"2026-12-24 09:00 至 2026-12-25 17:00（未确认视为放弃考试资格）","day":"2026-12-24","end_day":"2026-12-25","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"笔试确认","time":"2026-12-24 09:00-18:00（未确认视为放弃笔试资格）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-24"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"笔试确认截止","time":"2026-12-24 09:00 至 2026-12-25 17:00（未确认视为放弃考试资格）","day":"2026-12-25","start_day":"2026-12-24","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"笔试","time":"2026-12-25（暂定，深圳）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-25"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"笔试","time":"2026-12-26（深圳）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-26"},{"batch_id":null,"title":"2027 年度广东选调笔试","kind":"笔试","time":"2026-12-27","location":"广东考区","status":"已报","fixed":true,"day":"2026-12-27"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"面试","time":"2027-01-09（暂定，深圳）","location":"深圳","status":"待定","fixed":false,"day":"2027-01-09"},{"batch_id":null,"title":"2027 国考笔试成绩公布（预计）","kind":"查分","time":"2027-01-14（预计，1月中旬）","location":"线上（bm.scs.gov.cn/kl2027）","status":"已报","fixed":true,"day":"2027-01-14"},{"batch_id":null,"title":"2027 广东省考笔试成绩公布（预计）","kind":"查分","time":"2027-01-14（预计，1月中旬）","location":"线上（广东省考录用系统）","status":"已报","fixed":true,"day":"2027-01-14"}],"cal_events":[{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"报名开始","time":"2026-12-08 09:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-08"},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"报名截止","time":"2026-12-14 16:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-14"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"报名开始","time":"2026-12-15 09:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-15"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"报名开始","time":"2026-12-17 09:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-17"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"报名开始","time":"2026-12-17 09:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-17"},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"笔试确认开始","time":"2026-12-17 09:00 至 2026-12-18 16:00（未确认报名不成功）","day":"2026-12-17","end_day":"2026-12-18","location":"广州","status":"待定","fixed":false},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"笔试确认截止","time":"2026-12-17 09:00 至 2026-12-18 16:00（未确认报名不成功）","day":"2026-12-18","start_day":"2026-12-17","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"报名截止","time":"2026-12-21 18:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-21"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"笔试确认","time":"2026-12-22 09:00-18:00（确认后无故缺考入诚信档案）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-22"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"报名截止","time":"2026-12-23 17:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-23"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"报名截止","time":"2026-12-23 18:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-23"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"笔试确认开始","time":"2026-12-24 09:00 至 2026-12-25 17:00（未确认视为放弃考试资格）","day":"2026-12-24","end_day":"2026-12-25","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"笔试确认","time":"2026-12-24 09:00-18:00（未确认视为放弃笔试资格）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-24"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"笔试确认截止","time":"2026-12-24 09:00 至 2026-12-25 17:00（未确认视为放弃考试资格）","day":"2026-12-25","start_day":"2026-12-24","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"笔试","time":"2026-12-25（暂定，深圳）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-25"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"笔试","time":"2026-12-26（深圳）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-26"},{"batch_id":null,"title":"2027 年度广东选调笔试","kind":"笔试","time":"2026-12-27","location":"广东考区","status":"已报","fixed":true,"day":"2026-12-27"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"面试","time":"2027-01-09（暂定，深圳）","location":"深圳","status":"待定","fixed":false,"day":"2027-01-09"},{"batch_id":null,"title":"2027 国考笔试成绩公布（预计）","kind":"查分","time":"2027-01-14（预计，1月中旬）","location":"线上（bm.scs.gov.cn/kl2027）","status":"已报","fixed":true,"day":"2027-01-14"},{"batch_id":null,"title":"2027 广东省考笔试成绩公布（预计）","kind":"查分","time":"2027-01-14（预计，1月中旬）","location":"线上（广东省考录用系统）","status":"已报","fixed":true,"day":"2027-01-14"}],"updated_at":"2026-12-12T12:16:33+08:00","thresholds":{"teaching_cert":"教资及容缺","pre_signup":"报名与材料","exam_subjects":"考试与笔面比"},"times":{"apply_start":"报名开始","apply_end":"报名截止","confirm_time":"笔试确认","payment_confirm":"缴费确认","onsite_review":"现场资审","written_exam":"笔试","interview_time":"面试"},"job_fields":{"verdict":"判定","code":"岗位编码","title":"岗位","unit":"单位","stage":"学段","headcount":"人数","edu_req":"学历原文","degree_req":"学位原文","major_req":"专业原文","other_req":"其他条件","funding":"编制依据","source_ref":"原表位置","notes":"备注"},"roles":{"region":["深圳","广州","温州","广东全省"],"category":["教师编","事业编"],"employment_type":["事业编制","编外/非编","混合"],"status":["待定","已报","放弃"],"verdict":["可报","待核","排除"],"level":["none","travel_warning","clash"]},"public":true}</script><script>
+<script type="application/json" id="board-data">{"batches":[{"id":"gd_ss_202612_46","title":"广东实验中学2026年公开招聘工作人员（第二批）公告","short_name":"广东实验中学 · 2027 应届教师 46 人（二批）","region":"广州","category":"教师编","employment_type":"事业编制","stages":["小学数学"],"status":"待定","publish_date":"2026-12-03","source_url":"https://hrss.gd.gov.cn/zwgk/sydwzp/zpgg/content/post_4989075.html","watch_keywords":["广东实验中学2026年公开招聘工作人员（第二批）","广东实验中学（第二批）","广东实验中学第二批","广东实验中学笔试","广东实验中学面试","广东实验中学资格复审","广东实验中学准考证"],"stats":{"total_codes":14,"total_headcount":46,"eligible_codes":1,"eligible_headcount":4,"review_codes":0},"timeline":{"apply_start":"2026-12-08 09:00","apply_end":"2026-12-14 16:00","confirm_time":"2026-12-17 09:00 至 2026-12-18 16:00（未确认报名不成功）","written_exam":null,"interview_time":null,"apply_url":"http://zsxt.gdsyzx.edu.cn/bm?xs=zjin64"},"conflict":{"level":"none","note":""},"hidden_thresholds":{"teaching_cert":"可容缺先报：2027届应届生暂未取得教资证、普通话证的，须在 2027-08-31 前取得并提交","pre_signup":"省实报考系统线上报名，限报1岗，需上传证件照、身份证、推荐表与成绩单；12-17至12-18笔试确认，12-23打印准考证","exam_subjects":"笔试 40%（基本能力+专业素质，60分合格）+ 面试 60%（1:3进面，试讲占比100%，60分合格）；笔试面试时间另行通知"},"summary_note":"广东省教育厅直属省属事业编（广州），面向 2027 届应届生；全表 2 个数学岗（9 人）中小学部 B02（4 人）向本科开放。","jobs":[{"verdict":"可报","source_ref":"附件1 R14 (#11)","code":"B02","title":"小学数学教师","unit":"广东实验中学 · 小学部","stage":"小学数学","headcount":4,"edu_req":"本科以上","degree_req":"学士以上","major_req":"本科：(B0401)教育学类、(B0701)数学类、(B0711)统计学类；研究生：(A020208)统计学（部分）、(A020213)应用统计硕士、(A040102)课程与教学论、(A040113)学科教学硕士、(A040115)小学教育硕士、(A0701)数学、(A0714)统计学","other_req":"【对象/户籍/师范】2027年应届毕业生（未落实工作单位）、不限户籍、不限师范；【原表条件】38周岁以下；准入类专业技术职业资格：教师资格（2027届可容缺至2027-08-31前取得并提交）；本科或研究生阶段所学专业须符合专业要求","funding":"省属事业单位编制（专业技术岗位十二级以上）","notes":"数学与应用数学(B070101)∈数学类(B0701)精确匹配；报名 2026-12-14 16:00 截止"}],"official_link":"https://hrss.gd.gov.cn/zwgk/sydwzp/zpgg/content/post_4989075.html","apply_link":"http://zsxt.gdsyzx.edu.cn/bm?xs=zjin64","folder_link":"","report_link":"","conflict_edges":[]},{"id":"sz_ft_202612_190","title":"深圳市福田区公办学校2026年12月面向2027年应届毕业生公开招聘教师公告（一）","short_name":"深圳福田 · 2027 应届教师 190 人（一）","region":"深圳","category":"教师编","employment_type":"事业编制","stages":["中小学统筹"],"status":"待定","publish_date":"2026-12-09","source_url":"https://www.szftedu.cn/xxgk/tzgg/202612/t20261209_183582.html","watch_keywords":["福田区公办学校2026年12月","福田区2026年12月面向2027","FT2026016C0058"],"stats":{"total_codes":70,"total_headcount":190,"eligible_codes":1,"eligible_headcount":2,"review_codes":0},"timeline":{"apply_start":"2026-12-15 09:00","apply_end":"2026-12-21 18:00","confirm_time":"2026-12-22 09:00-18:00（确认后无故缺考入诚信档案）","written_exam":"2026-12-25（暂定，深圳）","interview_time":"2027-01-09（暂定，深圳）","apply_url":"https://bm.gd-pa.cn/dzsys/szft"},"conflict":{"level":"travel_warning","note":"2026-12-25 笔试与 2027 年度广东选调笔试（2026-12-27）相差 2 天"},"hidden_thresholds":{"teaching_cert":"可容缺先报：签《附件5》承诺 2028-08-31 前取得初中或高中数学教资","pre_signup":"纯线上报名，需上传学籍验证报告、加盖院系公章成绩单与推荐表/意见 PDF","exam_subjects":"笔试 40% + 面试 60%（1:5 进面，面试合格线 70 分，具体笔试科目见准考证）"},"summary_note":"面向 2027 届应届生；全表 11 个数学岗中 10 岗限研究生，本科仅 1 岗（荔园外国语教育集团，2 人）。","jobs":[{"verdict":"可报","source_ref":"附件1 P6 #58","code":"FT2026016C0058","title":"中小学数学（荔园外国语教育集团）","unit":"深圳市福田区教育局 · 区属学校","stage":"中小学统筹","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济统计学（B020102）；数字经济（B020107）；金融数学（B020305）；精算学（B020308）；教育学（B040101）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】1、18-38周岁；2、以研究生学历报考任一学段符合即可；3、教育学/小学教育须数学方向；4、具有初中或高中数学教资（可签附件5容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》R340 数学与应用数学(B070101)∈数学类(B0701)精确匹配；本硕同台竞争偏高"}],"official_link":"https://www.szftedu.cn/xxgk/tzgg/202612/t20261209_183582.html","apply_link":"https://bm.gd-pa.cn/dzsys/szft","folder_link":"","report_link":"","conflict_edges":[{"target_id":null,"level":"travel_warning","text":"2026-12-25 笔试与 2027 年度广东选调笔试（2026-12-27）相差 2 天"}]},{"id":"gz_lw_202612_182","title":"2026年广州市荔湾区教育局公开招聘第二批事业编制教师公告","short_name":"广州荔湾 · 第二批事业编教师 182 人","region":"广州","category":"教师编","employment_type":"事业编制","stages":["高中数学","初中数学","小学数学"],"status":"待定","publish_date":"2026-12-11","source_url":"https://www.lw.gov.cn/ywdt/tzgg/content/post_11149553.html","watch_keywords":["荔湾区教育局公开招聘第二批","荔湾区第二批事业编制教师","荔湾区2026年公开招聘第二批"],"stats":{"total_codes":113,"total_headcount":182,"eligible_codes":15,"eligible_headcount":28,"review_codes":0},"timeline":{"apply_start":"2026-12-17 09:00","apply_end":"2026-12-23 17:00","confirm_time":"2026-12-24 09:00 至 2026-12-25 17:00（未确认视为放弃考试资格）","written_exam":null,"interview_time":null,"apply_url":"https://www.qgsydw.com"},"conflict":{"level":"none","note":""},"hidden_thresholds":{"teaching_cert":"可容缺先报：须承诺在 2027-12-31（含）前取得对应学段（含）以上数学教师资格证（以证书落款时间为准）","pre_signup":"全国事业单位招聘网线上报名，限报1岗，须上传就业协议书/推荐表、成绩单等2027年毕业生证明材料；资格复审须本人带原件与复印件到场","exam_subjects":"笔试 40%（学科专业知识、教育学、心理学、教育法规等，120 分钟，60 分合格）+ 面试 60%（1:5 进面，专业技能测试/试教，60 分合格）"},"summary_note":"面向 2027 年毕业生（含国优计划、公费师范生）；全表 16 个数学岗（30 人）中 15 岗（28 人）向本科开放。","jobs":[{"verdict":"可报","source_ref":"附件2 R9","code":"1-5","title":"高中数学教师A","unit":"广州市真光中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R10","code":"1-6","title":"高中数学教师B","unit":"广州市真光中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R11","code":"1-7","title":"高中数学教师C","unit":"广州市真光中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R12","code":"1-8","title":"高中数学教师D","unit":"广州市真光中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R33","code":"2-1","title":"初中数学教师","unit":"广州市真光中学东漖学校","stage":"初中数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R35","code":"3-1","title":"小学数学教师","unit":"广州市真光中学附属西塱小学","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学与应用数学（B070101）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学与应用数学(B070101)精确匹配"},{"verdict":"可报","source_ref":"附件2 R40","code":"5-3","title":"高中数学教师","unit":"广州市第一中学","stage":"高中数学","headcount":3,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R51","code":"7-1","title":"小学数学教师","unit":"广州市第一中学附属环市西路小学","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：教育学（B040101）、小学教育（B040107）、数学与应用数学（B070101）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、教育学（B040101）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学与应用数学(B070101)精确匹配"},{"verdict":"可报","source_ref":"附件2 R55","code":"8-4","title":"高中数学教师A","unit":"广州市第四中学","stage":"高中数学","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R56","code":"8-5","title":"高中数学教师B","unit":"广州市第四中学","stage":"高中数学","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R70","code":"11-2","title":"小学数学教师","unit":"广州市西关外国语学校附属流花小学","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）、小学教育（B040107）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R85","code":"20-2","title":"小学数学教师","unit":"广州市荔湾区康有为纪念小学","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：教育学（B040101）、小学教育（B040107）、数学与应用数学（B070101）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、教育学（B040101）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学与应用数学(B070101)精确匹配"},{"verdict":"可报","source_ref":"附件2 R88","code":"22-1","title":"小学数学教师","unit":"广州市何香凝纪念学校","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：小学教育（B040107）、数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件2 R92","code":"25-1","title":"小学数学教师","unit":"广州市荔湾区合兴苑小学鸿图苑学校","stage":"小学数学","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学与应用数学（B070101）、教育学（B040101）、小学教育（B040107）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）、小学教育硕士（专业硕士）（A040115）、教育学（B040101）、小学教育（B040107）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学与应用数学(B070101)精确匹配"},{"verdict":"可报","source_ref":"附件2 R102","code":"29-4","title":"高中数学教师B","unit":"广州市南海中学","stage":"高中数学","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：数学类（B0701）；研究生：数学（A0701）、课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）","other_req":"【对象/户籍/师范】2027年毕业生、面向全国不限户籍、不限师范、可容缺教资至2027-12-31；【原表条件】课程与教学论（A040102）、学科教学硕士（专业硕士）（A040113）均须是数学相关方向。","funding":"公益一类事业单位 · 事业编制（专业技术岗十级及以下）","notes":"通过《附件5》R340 数学类(B0701)精确匹配"}],"official_link":"https://www.lw.gov.cn/ywdt/tzgg/content/post_11149553.html","apply_link":"https://www.qgsydw.com","folder_link":"","report_link":"","conflict_edges":[]},{"id":"sz_ns_202612_303","title":"深圳市南山区公办中小学2026年下半年面向2027年应届毕业生公开招聘教师公告","short_name":"深圳南山 · 2027 应届教师 303 人","region":"深圳","category":"教师编","employment_type":"事业编制","stages":["中小学统筹"],"status":"待定","publish_date":"2026-12-11","source_url":"https://www.szns.gov.cn/nsqjyj/gkmlpt/content/13/13110/post_13110127.html","watch_keywords":["南山区公办中小学2026年下半年","南山区2026年下半年面向2027","NS2026004C0118","NS2026004C0165","NS2026004C0179","NS2026004C0182"],"stats":{"total_codes":193,"total_headcount":303,"eligible_codes":4,"eligible_headcount":5,"review_codes":0},"timeline":{"apply_start":"2026-12-17 09:00","apply_end":"2026-12-23 18:00","confirm_time":"2026-12-24 09:00-18:00（未确认视为放弃笔试资格）","written_exam":"2026-12-26（深圳）","interview_time":null,"apply_url":"https://www.qgsydw.com/xxywzlzt/bmzt/2567"},"conflict":{"level":"travel_warning","note":"2026-12-26 笔试与 2027 年度广东选调笔试（2026-12-27）相差 1 天"},"hidden_thresholds":{"teaching_cert":"可容缺先报：签《附件3》承诺 2028-08-31 前取得初中及以上数学教师资格证","pre_signup":"全国事业单位招聘网线上报名，限报1岗，需上传身份证、推荐表/在读证明、加盖公章成绩单及手写签名《承诺书》PDF","exam_subjects":"笔试 40%（中小学数学考 B 卷：教育学、心理学+行测，客观题）+ 结构化面试 60%（1:5 进面，面试合格线 70 分）"},"summary_note":"面向 2027 届应届生；全表 33 个数学岗（58 人）中 29 岗限研究生，本科开放 4 岗（均为中小学数学，共 5 人）。","jobs":[{"verdict":"可报","source_ref":"附件1 P24 #118","code":"NS2026004C0118","title":"中小学数学教师（备注：同泽学校）","unit":"深圳市南山区第二外国语学校（集团）","stage":"中小学统筹","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济学类（B0201）；金融学类（B0203）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）；计算机类（B0809）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】38岁以下；学科教学硕士区分方向的，专业方向需与岗位相关；具有初中及以上数学教师资格证（可签附件3容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》数学与应用数学(B070101)∈数学类(B0701)精确匹配；备注：同泽学校"},{"verdict":"可报","source_ref":"附件1 P34 #165","code":"NS2026004C0165","title":"中小学数学教师","unit":"深圳市南山区教育科学研究院附属学校教育集团","stage":"中小学统筹","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济学类（B0201）；金融学类（B0203）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）；计算机类（B0809）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】38岁以下；学科教学硕士区分方向的，专业方向需与岗位相关；具有初中及以上数学教师资格证（可签附件3容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》数学与应用数学(B070101)∈数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件1 P37 #179","code":"NS2026004C0179","title":"中小学数学教师","unit":"深圳市南山区前海创新教育集团","stage":"中小学统筹","headcount":1,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济学类（B0201）；金融学类（B0203）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）；计算机类（B0809）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】38岁以下；学科教学硕士区分方向的，专业方向需与岗位相关；具有初中及以上数学教师资格证（可签附件3容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》数学与应用数学(B070101)∈数学类(B0701)精确匹配"},{"verdict":"可报","source_ref":"附件1 P38 #182","code":"NS2026004C0182","title":"中小学数学教师","unit":"深圳市南山实验教育集团西丽湖学校","stage":"中小学统筹","headcount":2,"edu_req":"本科及以上","degree_req":"学士及以上","major_req":"本科：经济学类（B0201）；金融学类（B0203）；小学教育（B040107）；数学类（B0701）；统计学类（B0711）；计算机类（B0809）","other_req":"【对象/户籍/师范】2027届应届生（含2年内基层项目）、市内外不限户籍、数学类不限师范；【原表条件】38岁以下；学科教学硕士区分方向的，专业方向需与岗位相关；具有初中及以上数学教师资格证（可签附件3容缺至2028-08-31前取得）","funding":"财政核拨（专业技术十二级）","notes":"通过《附件2》数学与应用数学(B070101)∈数学类(B0701)精确匹配"}],"official_link":"https://www.szns.gov.cn/nsqjyj/gkmlpt/content/13/13110/post_13110127.html","apply_link":"https://www.qgsydw.com/xxywzlzt/bmzt/2567","folder_link":"","report_link":"","conflict_edges":[{"target_id":null,"level":"travel_warning","text":"2026-12-26 笔试与 2027 年度广东选调笔试（2026-12-27）相差 1 天"}]}],"health":[{"name":"深圳市教育局·公办学校教师招聘","status":"ok","last_ok":"2026-12-13T20:01:08+08:00","matched_links":3,"consecutive_failures":0,"error":""},{"name":"深圳市福田区政府在线·福田区招考专栏","status":"ok","last_ok":"2026-12-13T20:01:09+08:00","matched_links":3,"consecutive_failures":0,"error":""},{"name":"深圳市龙岗区教育局·人事信息","status":"ok","last_ok":"2026-12-13T20:01:10+08:00","matched_links":11,"consecutive_failures":0,"error":""},{"name":"深圳市人社局·通知公告","status":"ok","last_ok":"2026-12-13T20:01:10+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"深圳市考试院·通知公告","status":"ok","last_ok":"2026-12-13T20:01:11+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市人社局·事业单位招聘公告","status":"ok","last_ok":"2026-12-13T20:01:11+08:00","matched_links":15,"consecutive_failures":0,"error":""},{"name":"广州市教育局·网上公示与招聘","status":"ok","last_ok":"2026-12-13T20:01:12+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市天河区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:12+08:00","matched_links":2,"consecutive_failures":0,"error":""},{"name":"广州市越秀区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:13+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市海珠区·招聘信息","status":"ok","last_ok":"2026-12-13T20:01:14+08:00","matched_links":12,"consecutive_failures":0,"error":""},{"name":"广州市黄埔区·招聘公告","status":"ok","last_ok":"2026-12-13T20:01:15+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市白云区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:15+08:00","matched_links":2,"consecutive_failures":0,"error":""},{"name":"广州市荔湾区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:16+08:00","matched_links":2,"consecutive_failures":0,"error":""},{"name":"广东省人社厅·事业单位招聘公告","status":"ok","last_ok":"2026-12-13T20:01:17+08:00","matched_links":8,"consecutive_failures":0,"error":""},{"name":"中山大学就业信息网·校招宣讲","status":"ok","last_ok":"2026-12-13T20:01:17+08:00","matched_links":52,"consecutive_failures":0,"error":""},{"name":"温州市人力社保局官网","status":"ok","last_ok":"2026-12-13T20:01:20+08:00","matched_links":4,"consecutive_failures":0,"error":""},{"name":"乐清市人民政府网","status":"ok","last_ok":"2026-12-13T20:01:21+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"广东中公·教师招聘（广深兜底）","status":"ok","last_ok":"2026-12-13T20:01:22+08:00","matched_links":22,"consecutive_failures":0,"error":""},{"name":"广东中公·事业单位（广深/省统考兜底）","status":"ok","last_ok":"2026-12-13T20:01:23+08:00","matched_links":10,"consecutive_failures":0,"error":""},{"name":"广州华图·事业单位与教师招聘","status":"ok","last_ok":"2026-12-13T20:01:24+08:00","matched_links":128,"consecutive_failures":0,"error":""},{"name":"温州中公·温州及各县区教师招聘","status":"ok","last_ok":"2026-12-13T20:01:24+08:00","matched_links":74,"consecutive_failures":0,"error":""},{"name":"温州中公·温州及各县区事业单位招聘","status":"ok","last_ok":"2026-12-13T20:01:25+08:00","matched_links":75,"consecutive_failures":0,"error":""},{"name":"深圳市南山区教育局·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:26+08:00","matched_links":6,"consecutive_failures":0,"error":""},{"name":"深圳市罗湖区教育局·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:26+08:00","matched_links":8,"consecutive_failures":0,"error":""},{"name":"深圳市盐田区教育局·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:27+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"深圳市宝安区教育局·通知公告","status":"ok","last_ok":"2026-12-13T20:01:28+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"深圳市宝安区政府·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:28+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"深圳市龙华区·招考招聘","status":"ok","last_ok":"2026-12-13T20:01:29+08:00","matched_links":7,"consecutive_failures":0,"error":""},{"name":"深圳市光明区·招考招聘","status":"ok","last_ok":"2026-12-13T20:01:30+08:00","matched_links":7,"consecutive_failures":0,"error":""},{"name":"深圳市坪山区·招考招聘","status":"ok","last_ok":"2026-12-13T20:01:30+08:00","matched_links":2,"consecutive_failures":0,"error":""},{"name":"深圳市大鹏新区·公务员及事业单位招考","status":"ok","last_ok":"2026-12-13T20:01:31+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"广州市番禺区·招考信息","status":"ok","last_ok":"2026-12-13T20:01:31+08:00","matched_links":3,"consecutive_failures":0,"error":""},{"name":"广州市花都区教育局·通知公告","status":"ok","last_ok":"2026-12-13T20:01:32+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市增城区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:32+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广州市南沙区·通知公告","status":"ok","last_ok":"2026-12-13T20:01:33+08:00","matched_links":1,"consecutive_failures":0,"error":""},{"name":"广州市从化区·公告公示","status":"ok","last_ok":"2026-12-13T20:01:34+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"温州市教育局官网","status":"ok","last_ok":"2026-12-13T20:01:35+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"温州市瓯海区教育公共服务平台","status":"ok","last_ok":"2026-12-13T20:01:35+08:00","matched_links":8,"consecutive_failures":0,"error":""},{"name":"温州市鹿城区政府网","status":"ok","last_ok":"2026-12-13T20:01:37+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"温州瑞安市政府网","status":"ok","last_ok":"2026-12-13T20:01:38+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"广东省教育厅·公示公告","status":"ok","last_ok":"2026-12-13T20:01:38+08:00","matched_links":0,"consecutive_failures":0,"error":""},{"name":"全国事业单位招聘网·事业单位招聘","status":"ok","last_ok":"2026-12-13T20:01:39+08:00","matched_links":5,"consecutive_failures":0,"error":""},{"name":"深圳市福田区教育局·政务公开API","status":"ok","last_ok":"2026-12-13T20:01:40+08:00","matched_links":3,"consecutive_failures":0,"error":""},{"name":"温州教育人才招聘网（市直及县区）","status":"ok","last_ok":"2026-12-13T20:01:41+08:00","matched_links":13,"consecutive_failures":0,"error":""},{"name":"温州市龙湾区政府网","status":"ok","last_ok":"2026-12-13T20:01:41+08:00","matched_links":5,"consecutive_failures":0,"error":""},{"name":"温州永嘉县政府网","status":"ok","last_ok":"2026-12-13T20:01:43+08:00","matched_links":2,"consecutive_failures":0,"error":""}],"physical_kinds":["笔试","面试","现场资审","现场资审开始","现场资审截止"],"cal_events":[{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"报名开始","time":"2026-12-08 09:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-08"},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"报名截止","time":"2026-12-14 16:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-14"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"报名开始","time":"2026-12-15 09:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-15"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"报名开始","time":"2026-12-17 09:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-17"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"报名开始","time":"2026-12-17 09:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-17"},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"笔试确认开始","time":"2026-12-17 09:00 至 2026-12-18 16:00（未确认报名不成功）","day":"2026-12-17","end_day":"2026-12-18","location":"广州","status":"待定","fixed":false},{"batch_id":"gd_ss_202612_46","title":"广东实验中学 · 2027 应届教师 46 人（二批）","kind":"笔试确认截止","time":"2026-12-17 09:00 至 2026-12-18 16:00（未确认报名不成功）","day":"2026-12-18","start_day":"2026-12-17","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"报名截止","time":"2026-12-21 18:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-21"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"笔试确认","time":"2026-12-22 09:00-18:00（确认后无故缺考入诚信档案）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-22"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"报名截止","time":"2026-12-23 17:00","location":"广州","status":"待定","fixed":false,"day":"2026-12-23"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"报名截止","time":"2026-12-23 18:00","location":"深圳","status":"待定","fixed":false,"day":"2026-12-23"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"笔试确认开始","time":"2026-12-24 09:00 至 2026-12-25 17:00（未确认视为放弃考试资格）","day":"2026-12-24","end_day":"2026-12-25","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"笔试确认","time":"2026-12-24 09:00-18:00（未确认视为放弃笔试资格）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-24"},{"batch_id":"gz_lw_202612_182","title":"广州荔湾 · 第二批事业编教师 182 人","kind":"笔试确认截止","time":"2026-12-24 09:00 至 2026-12-25 17:00（未确认视为放弃考试资格）","day":"2026-12-25","start_day":"2026-12-24","location":"广州","status":"待定","fixed":false},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"笔试","time":"2026-12-25（暂定，深圳）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-25"},{"batch_id":"sz_ns_202612_303","title":"深圳南山 · 2027 应届教师 303 人","kind":"笔试","time":"2026-12-26（深圳）","location":"深圳","status":"待定","fixed":false,"day":"2026-12-26"},{"batch_id":null,"title":"2027 年度广东选调笔试","kind":"笔试","time":"2026-12-27","location":"广东考区","status":"意向/已报","fixed":true,"day":"2026-12-27"},{"batch_id":"sz_ft_202612_190","title":"深圳福田 · 2027 应届教师 190 人（一）","kind":"面试","time":"2027-01-09（暂定，深圳）","location":"深圳","status":"待定","fixed":false,"day":"2027-01-09"},{"batch_id":null,"title":"2027 国考笔试成绩公布（预计）","kind":"查分","time":"2027-01-14（预计，1月中旬）","location":"线上（bm.scs.gov.cn/kl2027）","status":"意向/已报","fixed":true,"day":"2027-01-14"},{"batch_id":null,"title":"2027 广东省考笔试成绩公布（预计）","kind":"查分","time":"2027-01-14（预计，1月中旬）","location":"线上（广东省考录用系统）","status":"意向/已报","fixed":true,"day":"2027-01-14"}],"updated_at":"2026-12-12T12:16:33+08:00","thresholds":{"teaching_cert":"教资及容缺","pre_signup":"报名与材料","exam_subjects":"考试与笔面比"},"times":{"apply_start":"报名开始","apply_end":"报名截止","confirm_time":"笔试确认","payment_confirm":"缴费确认","onsite_review":"现场资审","written_exam":"笔试","interview_time":"面试"},"job_fields":{"verdict":"判定","code":"岗位编码","title":"岗位","unit":"单位","stage":"学段","headcount":"人数","edu_req":"学历原文","degree_req":"学位原文","major_req":"专业原文","other_req":"其他条件","funding":"编制依据","source_ref":"原表位置","notes":"备注"},"roles":{"region":["深圳","广州","温州","广东全省"],"category":["教师编","事业编"],"employment_type":["事业编制","编外/非编","混合"],"status":["意向/已报","待定","放弃"],"verdict":["可报","待核","排除"],"level":["none","travel_warning","clash"]},"public":true}</script><script>
 'use strict';
 const data = JSON.parse(document.getElementById('board-data').textContent);
 const byId = id => document.getElementById(id);
 const batches = data.batches;
+const batchById = new Map(batches.map(batch => [batch.id, batch]));
+const getStatus = id => batchById.get(id)?.status;
 const inactive = new Set(['放弃']);
-const physicalKinds = new Set(['面试','笔试','现场资审','现场资审开始','现场资审截止']);
+const physicalKinds = new Set(data.physical_kinds);
 const isPhysical = kind => physicalKinds.has(kind);
 const dayLength = 86400000;
 const shanghai = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'});
 const filters = {region:'', category:'', stage:'', status:''};
 const canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
-let today = '', urgent = [], calYear = 2026, calMonth = 12, selectedDay = '', hoveredDay = '', showDropped = false;
+let today = '', activeEvents = [], urgent = [], calYear = 2026, calMonth = 12, selectedDay = '', hoveredDay = '';
 
 // 所有公告与错误文本只进入 textContent，URL 仅接受 Python 已规范化的链接。
 function node(tag, text, cls) {
@@ -255,10 +281,10 @@ function tag(text, color='') { return node('span', text, 'tag ' + color); }
 function valueOrDash(value) { return value === null || value === undefined || value === '' ? '—' : value; }
 function daysLeft(day) { return (Date.parse(day+'T00:00:00Z') - Date.parse(today+'T00:00:00Z')) / dayLength; }
 function statusCls(status) {
-  return status === '已报' ? 'st-applied' : status === '放弃' ? 'st-dropped' : 'st-pending';
+  return status === '意向/已报' ? 'st-applied' : 'st-pending';
 }
 function statusTagColor(status) {
-  return status === '已报' ? 'red' : status === '待定' ? 'green' : '';
+  return status === '意向/已报' ? 'red' : status === '待定' ? 'green' : '';
 }
 function jumpToBatch(batchId) {
   if (!batchId) return;
@@ -268,10 +294,6 @@ function jumpToBatch(batchId) {
   el.classList.add('flash');
   window.setTimeout(() => el.classList.remove('flash'), 1400);
 }
-function visibleCalEvents() {
-  const src = data.cal_events || data.events;
-  return src.filter(e => showDropped || e.status !== '放弃');
-}
 function renderDetail() {
   const activeDay = hoveredDay || selectedDay;
   const titleEl = byId('cal-detail-title'), backBtn = byId('cal-reset'), body = byId('cal-detail-body');
@@ -280,7 +302,7 @@ function renderDetail() {
   if (activeDay) {
     const dt = new Date(activeDay + 'T00:00:00Z');
     const wk = ['周日','周一','周二','周三','周四','周五','周六'][dt.getUTCDay()];
-    const list = visibleCalEvents().filter(e => e.day === activeDay);
+    const list = activeEvents.filter(e => e.day === activeDay);
     titleEl.textContent = `${activeDay}（${wk}）· ${list.length} 项日程`;
     const box = node('div', undefined, 'cal-ev-list');
     for (const e of list) {
@@ -316,7 +338,7 @@ function renderDetail() {
   const warnings = node('div');
   warnings.id = 'warnings';
   for (const b of batches.filter(b => !inactive.has(b.status) && b.conflict.level !== 'none')) {
-    const physical = data.events.filter(e => e.batch_id === b.id && isPhysical(e.kind));
+    const physical = activeEvents.filter(e => e.batch_id === b.id && isPhysical(e.kind));
     if (physical.length && !physical.some(e => e.day >= today)) continue;
     const hard = b.conflict.level === 'clash';
     warnings.append(node('div', `${hard?'撞期':'日程邻近'} · ${b.short_name} · ${b.conflict.note}`, 'conflict' + (hard?' clash':'')));
@@ -330,7 +352,7 @@ function renderCalendar() {
   const dows = ['一','二','三','四','五','六','日'];
   dows.forEach((d, idx) => grid.append(node('div', d, 'cal-dow' + (idx >= 5 ? ' wk' : ''))));
   const evByDay = new Map();
-  for (const e of visibleCalEvents()) {
+  for (const e of activeEvents) {
     if (!evByDay.has(e.day)) evByDay.set(e.day, []);
     evByDay.get(e.day).push(e);
   }
@@ -380,7 +402,28 @@ function rollCalendar() {
   const firstRun = !today;
   today = day;
   if (firstRun) { [calYear, calMonth] = today.split('-').map(Number); }
-  urgent = data.events.map(e => ({...e, left:daysLeft(e.day)})).filter(e => e.left >= 0 && e.left <= 7);
+  recomputeView();
+}
+function recomputeView() {
+  activeEvents = data.cal_events.filter(event => event.fixed || !inactive.has(getStatus(event.batch_id)))
+    .map(event => ({...event, status:event.fixed ? '意向/已报' : getStatus(event.batch_id)}));
+  urgent = activeEvents.map(event => ({...event, left:daysLeft(event.day)})).filter(event => event.left >= 0 && event.left <= 7);
+  for (const batch of batches) {
+    const texts = new Set();
+    let level = 'none';
+    if (!inactive.has(batch.status)) {
+      for (const edge of batch.conflict_edges) {
+        if (edge.target_id !== null && inactive.has(getStatus(edge.target_id))) continue;
+        if (data.roles.level.indexOf(edge.level) > data.roles.level.indexOf(level)) level = edge.level;
+        texts.add(edge.text);
+      }
+    }
+    batch.conflict = {level, note:[...texts].join('；')};
+  }
+  if (selectedDay && !activeEvents.some(event => event.day === selectedDay)) selectedDay = '';
+  hoveredDay = '';
+  byId('kpi-batches').textContent = batches.length;
+  byId('kpi-eligible').replaceChildren(document.createTextNode(total('eligible_codes')+' '),node('em',`岗 / ${total('eligible_headcount')} 人`));
   byId('kpi-urgent').textContent = urgent.length;
   renderCalendar(); renderDetail(); renderCards();
 }
@@ -480,15 +523,82 @@ function jobTable(jobs) {
   }
   frag.append(wrap, cards); return frag;
 }
+const storagePrefix = 'recruit_board_v1_';
+const initialStatuses = new Map(batches.map(batch => [batch.id, batch.status]));
+function readLocal(key) {
+  try { return localStorage.getItem(storagePrefix + key); } catch { return null; }
+}
+function storeLocal(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(storagePrefix + key);
+    else localStorage.setItem(storagePrefix + key, value);
+    return true;
+  } catch {
+    byId('feedback').textContent = '本机存储不可用，刷新页面可能丢失更改。';
+    return false;
+  }
+}
+function statusMap(values) {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) throw new Error('状态表格式不正确。');
+  const statuses = new Map();
+  for (const [id, value] of Object.entries(values)) {
+    const status = value === '已报' ? '意向/已报' : value;
+    if (!id || !data.roles.status.includes(status)) throw new Error('状态表含无效批次或状态。');
+    statuses.set(id, status);
+  }
+  return statuses;
+}
+function cachedStatuses(key) {
+  try {
+    const entries = statusMap(JSON.parse(readLocal(key) || '{}'));
+    return new Map([...entries].filter(([id]) => batchById.has(id)));
+  } catch { return new Map(); }
+}
+const pendingChanges = cachedStatuses('overrides');
+let remoteStatuses = data.public ? cachedStatuses('base') : new Map();
+let scheduleSync = null;
+function persistChanges() {
+  storeLocal('overrides', pendingChanges.size ? JSON.stringify(Object.fromEntries(pendingChanges)) : null);
+}
+function applyStatuses() {
+  for (const batch of batches) {
+    batch.status = pendingChanges.get(batch.id) ?? remoteStatuses.get(batch.id) ?? initialStatuses.get(batch.id);
+  }
+  if (today) recomputeView();
+}
+function changeStatus(id, status) {
+  pendingChanges.set(id, status);
+  persistChanges();
+  applyStatuses();
+  if (scheduleSync) scheduleSync();
+}
+function statusSwitch(batch) {
+  const group = node('div', undefined, 'status-switch');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', batch.short_name + ' 个人状态');
+  for (const status of data.roles.status) {
+    const button = node('button', status, 'tag ' + statusTagColor(status));
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(batch.status === status));
+    button.addEventListener('click', () => {
+      if (batch.status === status) return;
+      changeStatus(batch.id, status);
+      byId('batch-' + batch.id)?.querySelector('.status-switch [aria-pressed=true]')?.focus({preventScroll:true});
+    });
+    group.append(button);
+  }
+  return group;
+}
 function card(b) {
   const box = node('article', undefined, 'batch'), top = node('div', undefined, 'batch-top');
   box.id = 'batch-' + b.id;
+  box.classList.toggle('is-dropped', inactive.has(b.status));
   const identity = node('div'), meta = node('div', undefined, 'meta');
   meta.append(node('span', b.region + ' / ' + b.category), ...b.stages.map(x => tag(x)));
   identity.append(meta, node('h3', b.title));
   const badges = node('div', undefined, 'meta');
   badges.append(tag(b.employment_type, ({'事业编制':'green','编外/非编':'red','混合':'amber'})[b.employment_type]),
-                tag(b.status, statusTagColor(b.status)), node('span', '发布 '+valueOrDash(b.publish_date)));
+                statusSwitch(b), node('span', '发布 '+valueOrDash(b.publish_date)));
   identity.append(badges);
   const actions = node('div', undefined, 'actions');
   for (const a of [link('官方公告',b.official_link), link('报名入口',b.apply_link),
@@ -526,7 +636,12 @@ function renderCards() {
   shown.sort((a,b) => Number(inactive.has(a.status))-Number(inactive.has(b.status)) ||
              (next.get(a.id)||'9999').localeCompare(next.get(b.id)||'9999') ||
              (a.timeline.apply_end||'9999').localeCompare(b.timeline.apply_end||'9999') || a.id.localeCompare(b.id));
+  const openCards = [...byId('cards').querySelectorAll('article details[open]')].map(item => item.closest('article').id);
   byId('cards').replaceChildren(...(shown.length ? shown.map(card) : [node('div','没有匹配的招聘批次','empty')]));
+  for (const id of openCards) {
+    const details = byId(id)?.querySelector('details');
+    if (details) details.open = true;
+  }
   byId('result-count').textContent = `${shown.length} / ${batches.length} 个批次`;
 }
 function renderHealth() {
@@ -554,14 +669,171 @@ byId('cal-prev').addEventListener('click', () => { calMonth--; if (calMonth < 1)
 byId('cal-next').addEventListener('click', () => { calMonth++; if (calMonth > 12) { calMonth = 1; calYear++; } renderCalendar(); });
 byId('cal-today').addEventListener('click', () => { [calYear, calMonth] = today.split('-').map(Number); selectedDay = ''; hoveredDay = ''; renderCalendar(); renderDetail(); });
 byId('cal-reset').addEventListener('click', () => { selectedDay = ''; hoveredDay = ''; renderCalendar(); renderDetail(); });
-byId('cal-show-dropped').addEventListener('change', e => { showDropped = e.target.checked; renderCalendar(); renderDetail(); });
 byId('updated').textContent = data.updated_at ? '数据更新 '+data.updated_at : 'board_data.json 尚未建档';
-byId('kpi-batches').textContent = batches.length;
 function total(key) {
   return batches.some(b=>b.stats[key]==null) ? '待核' : batches.reduce((n,b)=>n+b.stats[key],0);
 }
-byId('kpi-eligible').append(document.createTextNode(total('eligible_codes')+' '),node('em',`岗 / ${total('eligible_headcount')} 人`));
 byId('kpi-health').append(document.createTextNode(data.health.filter(s=>s.status==='ok').length+' '),node('em','/ '+data.health.filter(s=>s.status!=='disabled').length));
 byId('health-count').textContent = data.health.length;
-renderHealth(); rollCalendar(); window.addEventListener('focus',rollCalendar); window.setInterval(rollCalendar,60000);
+applyStatuses(); renderHealth(); rollCalendar(); window.addEventListener('focus',rollCalendar); window.setInterval(rollCalendar,60000);
+
+if (data.public) {
+  const REPO = 'BoyinZheng/2027-recruit-board', BRANCH = 'main', STATUS_PATH = 'status.json';
+  const endpoint = `https://api.github.com/repos/${REPO}/contents/${STATUS_PATH}`;
+  const toggle = byId('sync-toggle'), panel = byId('sync-panel'), input = byId('sync-token');
+  let token = readLocal('token') || '', sha = null, busy = false, timer = 0, lastRead = 0;
+  function report(message='', failed=false) {
+    const dirty = failed || (token && pendingChanges.size);
+    toggle.textContent = busy ? '☁ 同步中…' : dirty ? '⚠ 待同步' : token ? '☁ 已同步' : '☁ 未连接';
+    toggle.classList.toggle('warn', Boolean(dirty && !busy));
+    toggle.title = message || '同步设置';
+    byId('sync-message').textContent = message;
+    byId('sync-retry').hidden = !failed;
+    for (const button of panel.querySelectorAll('button')) button.disabled = busy;
+    byId('sync-exit').disabled = busy || !token;
+  }
+  function setRemote(statuses, revision) {
+    remoteStatuses = statuses;
+    sha = revision;
+    storeLocal('base', JSON.stringify(Object.fromEntries(statuses)));
+    applyStatuses();
+  }
+  function decodeDocument(doc) {
+    if (doc?.version !== 1) throw new Error('不支持的 status.json 版本，已停止写入。');
+    return statusMap(doc.statuses);
+  }
+  function encodeDocument(statuses) {
+    const doc = {version:1, updated_at:new Date().toISOString(), statuses:Object.fromEntries(statuses)};
+    const bytes = new TextEncoder().encode(JSON.stringify(doc, null, 2) + '\n');
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+    }
+    return btoa(binary);
+  }
+  async function request(url, options) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(url, {...options, signal:controller.signal});
+      if (response.status === 401) throw new Error('Token 无效或已过期，请替换后重试。');
+      if (response.status === 429 || (response.status === 403 && response.headers.get('X-RateLimit-Remaining') === '0')) {
+        throw new Error('GitHub API 已限流，请稍后重试。');
+      }
+      if (response.status === 403) throw new Error('请检查该仓库的 Contents: Read and write 权限。');
+      return {code:response.status, body:response.ok ? await response.json() : null};
+    } catch (error) {
+      if (error.name === 'AbortError') throw new Error('同步超时，本机更改已保留。');
+      if (error instanceof TypeError) throw new Error('网络连接失败，本机更改已保留。');
+      if (error instanceof SyntaxError) throw new Error('状态文件不是有效 JSON，已停止写入。');
+      throw error;
+    } finally { clearTimeout(timeout); }
+  }
+  function headers() {
+    return {Authorization:'Bearer ' + token, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'};
+  }
+  async function readRemote() {
+    lastRead = Date.now();
+    const {code, body} = await request(`${endpoint}?ref=${BRANCH}`, {headers:headers(), cache:'no-store'});
+    if (code === 404) { setRemote(new Map(), null); return; }
+    if (code !== 200 || !body?.sha || !body.content) throw new Error(`无法读取 GitHub 状态文件（HTTP ${code}）。`);
+    const bytes = Uint8Array.from(atob(body.content.replace(/\s/g, '')), char => char.charCodeAt(0));
+    const doc = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
+    setRemote(decodeDocument(doc), body.sha);
+  }
+  async function writeChanges() {
+    for (let attempt = 0; attempt <= 3; attempt++) {
+      const snapshot = new Map(pendingChanges);
+      const statuses = new Map(sha ? remoteStatuses : initialStatuses);
+      for (const [id, value] of snapshot) {
+        if (batchById.has(id) && statuses.has(id)) statuses.set(id, value);
+        else snapshot.delete(id);
+      }
+      if (!snapshot.size) throw new Error('待同步批次已从云端移除，请刷新看板或清除本机覆盖。');
+      const payload = {branch:BRANCH, message:'chore: sync recruitment statuses', content:encodeDocument(statuses)};
+      if (sha) payload.sha = sha;
+      const {code, body} = await request(endpoint, {method:'PUT', headers:{...headers(), 'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+      if (code === 409 || (code === 422 && !sha)) {
+        if (attempt === 3) throw new Error('云端连续发生写入冲突，本机更改已保留，请重试。');
+        await readRemote();
+        continue;
+      }
+      if (![200,201].includes(code) || !body?.content?.sha) throw new Error(`写入失败（HTTP ${code}），请检查仓库与权限。`);
+      for (const [id, status] of snapshot) {
+        if (pendingChanges.get(id) === status) pendingChanges.delete(id);
+      }
+      persistChanges();
+      setRemote(statuses, body.content.sha);
+      return;
+    }
+  }
+  async function flushSyncQueue(refresh=false) {
+    if (busy) return;
+    clearTimeout(timer);
+    busy = true;
+    report();
+    let failure = '';
+    try {
+      if (!token) {
+        const {code, body} = await request('./' + STATUS_PATH, {cache:'no-cache'});
+        if (code === 200) setRemote(decodeDocument(body), null);
+        else if (code !== 404) throw new Error(`公开状态读取失败（HTTP ${code}）。`);
+      } else {
+        if (refresh || !sha) await readRemote();
+        while (pendingChanges.size) await writeChanges();
+      }
+    } catch (error) {
+      sha = null;
+      failure = error instanceof SyntaxError ? '云端状态格式错误，未覆盖原文件。' : error.message;
+    } finally {
+      busy = false;
+      report(failure || (token ? '状态已同步。' : '本机覆盖仅保存在此浏览器。'), Boolean(failure));
+    }
+  }
+  scheduleSync = () => {
+    if (busy || !token) return;
+    report('本机更改待同步。');
+    clearTimeout(timer);
+    timer = setTimeout(() => flushSyncQueue(), 450);
+  };
+  toggle.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    if (panel.hidden) input.value = '';
+  });
+  byId('sync-save').addEventListener('click', () => {
+    const candidate = input.value.trim();
+    if (!/^github[_]pat[_][A-Za-z0-9_]{20,}$/.test(candidate)) {
+      report('请填写有效格式的 Fine-grained PAT。', true); return;
+    }
+    if (!storeLocal('token', candidate)) { report('无法保存 Token，请允许本机存储。', true); return; }
+    token = candidate;
+    input.value = '';
+    sha = null;
+    flushSyncQueue(true);
+  });
+  for (const id of ['sync-refresh','sync-retry']) byId(id).addEventListener('click', () => flushSyncQueue(true));
+  byId('sync-exit').addEventListener('click', () => {
+    clearTimeout(timer);
+    token = input.value = '';
+    sha = null;
+    if (storeLocal('token', null)) report('已退出同步，本机未提交的更改仍保留。');
+    else report('无法清除本机 Token，请清理浏览器站点数据。', true);
+  });
+  byId('sync-clear').addEventListener('click', () => {
+    if (pendingChanges.size && !confirm('清除本机覆盖及尚未同步的更改？不会删除云端状态。')) return;
+    clearTimeout(timer);
+    pendingChanges.clear();
+    persistChanges();
+    applyStatuses();
+    if (token) flushSyncQueue(true);
+    else report('本机覆盖已清除。');
+  });
+  function refreshOnReturn() {
+    if (token && !document.hidden && Date.now() - lastRead >= 30000) flushSyncQueue(true);
+  }
+  document.addEventListener('visibilitychange', refreshOnReturn);
+  window.addEventListener('focus', refreshOnReturn);
+  flushSyncQueue(true);
+}
 </script></body></html>
