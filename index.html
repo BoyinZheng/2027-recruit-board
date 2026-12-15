@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f6f8"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="color-scheme" content="light"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-75tsI3Ke5puCwUn34YUuay2qh/dV4PXSXOBRs0ht7Cg='; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r+uz0NJjtBD3X1HynfjCf6IHPQK9sVNDe8Br524NV9o='; style-src 'unsafe-inline'; connect-src 'self' https://nozexswalhkjuptchsmj.supabase.co; base-uri 'none'; form-action 'none'">
 <title>招聘总览看板</title><style>
 :root{color-scheme:light;--ink:#192d32;--muted:#65777a;--line:#e5eceb;--green:#176d58;--teal:#278a88;--red:#c33c45;--amber:#a15d0d;--bg:#f4f6f8;--shadow:0 8px 28px #1a38300d}
 *{box-sizing:border-box}
@@ -12,17 +12,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","M
 .hero h1{font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.045em;margin:8px 0}
 .hero p,.subtle{color:var(--muted);margin:0}
 .stamp{text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}
-.sync-head,.sync-actions,.status-switch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
+.sync-head,.status-switch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
 .sync-head{justify-content:flex-end}
-.sync-head button,.sync-actions button{border:1px solid #c9dfd9;border-radius:18px;padding:6px 12px;background:#fff;color:var(--green);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-#sync-toggle{min-width:104px;font-weight:600}
-#sync-toggle.warn,#sync-message{color:#99580c}
-#sync-panel{padding:16px;line-height:1.6;margin-bottom:16px;font-size:13px;overflow-wrap:anywhere}
-#sync-panel p{margin:0 0 10px;color:var(--muted)}
-#sync-token{width:min(100%,360px);min-width:0;border-radius:8px;padding:8px;border:1px solid #c9dfd9;font-size:16px}
-#sync-save{background:var(--green);color:white}
-.sync-actions button:disabled{opacity:.6;cursor:wait}
-#sync-message:not(:empty){margin-top:8px}
+.sync-pill{display:inline-flex;align-items:center;border:1px solid #d7e7e2;border-radius:18px;padding:5px 11px;background:#f7fbf9;color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
+.sync-pill.warn{background:#fff8ec;border-color:#efd2a6;color:#99580c}
+.sync-head button{border:1px solid #c9dfd9;border-radius:18px;padding:5px 11px;background:#fff;color:var(--green);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.sync-head button:hover{background:#f2f8f6}
+.sync-head button:disabled{opacity:.6;cursor:wait}
 .status-switch{gap:2px;padding:3px;background:#f5f7f7;border:1px solid #e4eaea;border-radius:10px}
 .status-switch button.tag{cursor:pointer;border:1px solid transparent;background:transparent;color:var(--muted);border-radius:7px;min-height:30px;white-space:nowrap}
 .status-switch button[aria-pressed=true]{color:#455356;background:#e0e6e7}
@@ -218,14 +214,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 
 .filter-label{color:var(--muted);font-size:13px;min-width:56px}.actions{flex-wrap:wrap}.copy-input{position:fixed;left:-100vw;top:0}#feedback:not(:empty){color:var(--green);padding:4px 0}.kpi:first-child{border-top:3px solid var(--green)}.kpi:nth-child(3) strong{color:var(--red)}#warnings .conflict{border-left:3px solid currentColor}
 </style></head><body><main class="shell">
-<header class="hero"><div><h1>招聘总览</h1><p>2027 届 · 985 数学本科（非师范）· 广深温公办教师编与事业单位招聘</p></div><div class="sync-head"><div id="updated" class="stamp"></div><button type="button" id="sync-toggle" aria-expanded="false" aria-controls="sync-panel">☁ 未连接</button></div></header>
-<section id="sync-panel" class="card" hidden aria-label="同步设置">
-<p>GitHub → Settings → Developer settings → Fine-grained tokens → 仅选 2027-recruit-board<br>
-Repository permissions → Contents: Read and write。Token 仅存本机浏览器，保存时会将本机覆盖同步至公开仓库。</p>
-<div class="sync-actions"><input type="password" id="sync-token" autocomplete="off" spellcheck="false" aria-label="Fine-grained PAT" placeholder="输入或替换 Fine-grained PAT">
-<button type="button" id="sync-save">保存并同步</button><button type="button" id="sync-refresh">立即刷新云端</button>
-<button type="button" id="sync-exit">退出同步（清除本机 Token）</button><button type="button" id="sync-clear">清除本机临时覆盖</button>
-<button type="button" id="sync-retry" hidden>重试</button></div><div id="sync-message" role="status"></div></section>
+<header class="hero"><div><h1>招聘总览</h1><p>2027 届 · 985 数学本科（非师范）· 广深温公办教师编与事业单位招聘</p></div><div class="sync-head"><div id="updated" class="stamp"></div><span id="sync-status" class="sync-pill" role="status">☁ 同步中…</span><button type="button" id="sync-refresh">刷新同步</button></div></header>
 <section class="kpis" aria-label="招聘统计"><article class="card kpi"><small>跟踪批次</small><strong id="kpi-batches"></strong></article>
 <article class="card kpi"><small>可报岗位代码 / 招聘人数</small><strong id="kpi-eligible"></strong></article>
 <article class="card kpi"><small>七天内关键节点</small><strong id="kpi-urgent"></strong></article>
@@ -678,94 +667,65 @@ byId('health-count').textContent = data.health.length;
 applyStatuses(); renderHealth(); rollCalendar(); window.addEventListener('focus',rollCalendar); window.setInterval(rollCalendar,60000);
 
 if (data.public) {
-  const REPO = 'BoyinZheng/2027-recruit-board', BRANCH = 'main', STATUS_PATH = 'status.json';
-  const endpoint = `https://api.github.com/repos/${REPO}/contents/${STATUS_PATH}`;
-  const toggle = byId('sync-toggle'), panel = byId('sync-panel'), input = byId('sync-token');
-  let token = readLocal('token') || '', sha = null, busy = false, timer = 0, lastRead = 0;
+  const ENDPOINT = 'https://nozexswalhkjuptchsmj.supabase.co/rest/v1/recruit_status';
+  const API_KEY = 'sb_publishable__qB52i3xnTdOjAJvUSmwZg_053H1d_m';
+  const badge = byId('sync-status'), refreshBtn = byId('sync-refresh');
+  let busy = false, timer = 0, lastRead = 0;
   function report(message='', failed=false) {
-    const dirty = failed || (token && pendingChanges.size);
-    toggle.textContent = busy ? '☁ 同步中…' : dirty ? '⚠ 待同步' : token ? '☁ 已同步' : '☁ 未连接';
-    toggle.classList.toggle('warn', Boolean(dirty && !busy));
-    toggle.title = message || '同步设置';
-    byId('sync-message').textContent = message;
-    byId('sync-retry').hidden = !failed;
-    for (const button of panel.querySelectorAll('button')) button.disabled = busy;
-    byId('sync-exit').disabled = busy || !token;
+    const dirty = failed || pendingChanges.size > 0;
+    badge.textContent = busy ? '☁ 同步中…' : dirty ? '⚠ 待同步' : '☁ 已同步';
+    badge.classList.toggle('warn', Boolean(dirty && !busy));
+    badge.title = message || '云端实时同步';
+    refreshBtn.textContent = failed ? '重试同步' : '刷新同步';
+    refreshBtn.disabled = busy;
   }
-  function setRemote(statuses, revision) {
+  function setRemote(statuses) {
     remoteStatuses = statuses;
-    sha = revision;
     storeLocal('base', JSON.stringify(Object.fromEntries(statuses)));
     applyStatuses();
-  }
-  function decodeDocument(doc) {
-    if (doc?.version !== 1) throw new Error('不支持的 status.json 版本，已停止写入。');
-    return statusMap(doc.statuses);
-  }
-  function encodeDocument(statuses) {
-    const doc = {version:1, updated_at:new Date().toISOString(), statuses:Object.fromEntries(statuses)};
-    const bytes = new TextEncoder().encode(JSON.stringify(doc, null, 2) + '\n');
-    let binary = '';
-    for (let offset = 0; offset < bytes.length; offset += 8192) {
-      binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
-    }
-    return btoa(binary);
   }
   async function request(url, options) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     try {
       const response = await fetch(url, {...options, signal:controller.signal});
-      if (response.status === 401) throw new Error('Token 无效或已过期，请替换后重试。');
-      if (response.status === 429 || (response.status === 403 && response.headers.get('X-RateLimit-Remaining') === '0')) {
-        throw new Error('GitHub API 已限流，请稍后重试。');
-      }
-      if (response.status === 403) throw new Error('请检查该仓库的 Contents: Read and write 权限。');
-      return {code:response.status, body:response.ok ? await response.json() : null};
+      if (!response.ok) throw new Error(`同步失败（HTTP ${response.status}）`);
+      return response.status === 204 ? null : await response.json();
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('同步超时，本机更改已保留。');
-      if (error instanceof TypeError) throw new Error('网络连接失败，本机更改已保留。');
-      if (error instanceof SyntaxError) throw new Error('状态文件不是有效 JSON，已停止写入。');
+      if (error.name === 'AbortError') throw new Error('同步超时，本机更改已暂存。');
+      if (error instanceof TypeError) throw new Error('网络连接失败，本机更改已暂存。');
       throw error;
     } finally { clearTimeout(timeout); }
   }
-  function headers() {
-    return {Authorization:'Bearer ' + token, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'};
-  }
   async function readRemote() {
     lastRead = Date.now();
-    const {code, body} = await request(`${endpoint}?ref=${BRANCH}`, {headers:headers(), cache:'no-store'});
-    if (code === 404) { setRemote(new Map(), null); return; }
-    if (code !== 200 || !body?.sha || !body.content) throw new Error(`无法读取 GitHub 状态文件（HTTP ${code}）。`);
-    const bytes = Uint8Array.from(atob(body.content.replace(/\s/g, '')), char => char.charCodeAt(0));
-    const doc = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
-    setRemote(decodeDocument(doc), body.sha);
+    const rows = await request(`${ENDPOINT}?select=batch_id,status&order=batch_id.asc`, {
+      headers:{apikey:API_KEY}, cache:'no-store'
+    });
+    if (!Array.isArray(rows)) throw new Error('云端状态格式异常。');
+    const statuses = new Map();
+    for (const row of rows) {
+      const value = row?.status === '已报' ? '意向/已报' : row?.status;
+      if (typeof row?.batch_id === 'string' && data.roles.status.includes(value)) statuses.set(row.batch_id, value);
+    }
+    setRemote(statuses);
   }
   async function writeChanges() {
-    for (let attempt = 0; attempt <= 3; attempt++) {
-      const snapshot = new Map(pendingChanges);
-      const statuses = new Map(sha ? remoteStatuses : initialStatuses);
-      for (const [id, value] of snapshot) {
-        if (batchById.has(id) && statuses.has(id)) statuses.set(id, value);
-        else snapshot.delete(id);
-      }
-      if (!snapshot.size) throw new Error('待同步批次已从云端移除，请刷新看板或清除本机覆盖。');
-      const payload = {branch:BRANCH, message:'chore: sync recruitment statuses', content:encodeDocument(statuses)};
-      if (sha) payload.sha = sha;
-      const {code, body} = await request(endpoint, {method:'PUT', headers:{...headers(), 'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-      if (code === 409 || (code === 422 && !sha)) {
-        if (attempt === 3) throw new Error('云端连续发生写入冲突，本机更改已保留，请重试。');
-        await readRemote();
-        continue;
-      }
-      if (![200,201].includes(code) || !body?.content?.sha) throw new Error(`写入失败（HTTP ${code}），请检查仓库与权限。`);
-      for (const [id, status] of snapshot) {
-        if (pendingChanges.get(id) === status) pendingChanges.delete(id);
-      }
-      persistChanges();
-      setRemote(statuses, body.content.sha);
-      return;
+    const snapshot = new Map([...pendingChanges].filter(([id]) => batchById.has(id)));
+    if (!snapshot.size) { pendingChanges.clear(); persistChanges(); return; }
+    const body = [...snapshot].map(([batch_id, status]) => ({batch_id, status}));
+    await request(`${ENDPOINT}?on_conflict=batch_id`, {
+      method:'POST',
+      headers:{apikey:API_KEY, 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify(body)
+    });
+    const nextRemote = new Map(remoteStatuses);
+    for (const [id, status] of snapshot) {
+      nextRemote.set(id, status);
+      if (pendingChanges.get(id) === status) pendingChanges.delete(id);
     }
+    persistChanges();
+    setRemote(nextRemote);
   }
   async function flushSyncQueue(refresh=false) {
     if (busy) return;
@@ -774,63 +734,24 @@ if (data.public) {
     report();
     let failure = '';
     try {
-      if (!token) {
-        const {code, body} = await request('./' + STATUS_PATH, {cache:'no-cache'});
-        if (code === 200) setRemote(decodeDocument(body), null);
-        else if (code !== 404) throw new Error(`公开状态读取失败（HTTP ${code}）。`);
-      } else {
-        if (refresh || !sha) await readRemote();
-        while (pendingChanges.size) await writeChanges();
-      }
+      if (refresh) await readRemote();
+      while (pendingChanges.size) await writeChanges();
     } catch (error) {
-      sha = null;
-      failure = error instanceof SyntaxError ? '云端状态格式错误，未覆盖原文件。' : error.message;
+      failure = error.message;
     } finally {
       busy = false;
-      report(failure || (token ? '状态已同步。' : '本机覆盖仅保存在此浏览器。'), Boolean(failure));
+      report(failure || '云端状态已同步。', Boolean(failure));
     }
   }
   scheduleSync = () => {
-    if (busy || !token) return;
+    if (busy) return;
     report('本机更改待同步。');
     clearTimeout(timer);
-    timer = setTimeout(() => flushSyncQueue(), 450);
+    timer = setTimeout(() => flushSyncQueue(false), 450);
   };
-  toggle.addEventListener('click', () => {
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute('aria-expanded', String(!panel.hidden));
-    if (panel.hidden) input.value = '';
-  });
-  byId('sync-save').addEventListener('click', () => {
-    const candidate = input.value.trim();
-    if (!/^github[_]pat[_][A-Za-z0-9_]{20,}$/.test(candidate)) {
-      report('请填写有效格式的 Fine-grained PAT。', true); return;
-    }
-    if (!storeLocal('token', candidate)) { report('无法保存 Token，请允许本机存储。', true); return; }
-    token = candidate;
-    input.value = '';
-    sha = null;
-    flushSyncQueue(true);
-  });
-  for (const id of ['sync-refresh','sync-retry']) byId(id).addEventListener('click', () => flushSyncQueue(true));
-  byId('sync-exit').addEventListener('click', () => {
-    clearTimeout(timer);
-    token = input.value = '';
-    sha = null;
-    if (storeLocal('token', null)) report('已退出同步，本机未提交的更改仍保留。');
-    else report('无法清除本机 Token，请清理浏览器站点数据。', true);
-  });
-  byId('sync-clear').addEventListener('click', () => {
-    if (pendingChanges.size && !confirm('清除本机覆盖及尚未同步的更改？不会删除云端状态。')) return;
-    clearTimeout(timer);
-    pendingChanges.clear();
-    persistChanges();
-    applyStatuses();
-    if (token) flushSyncQueue(true);
-    else report('本机覆盖已清除。');
-  });
+  refreshBtn.addEventListener('click', () => flushSyncQueue(true));
   function refreshOnReturn() {
-    if (token && !document.hidden && Date.now() - lastRead >= 30000) flushSyncQueue(true);
+    if (!document.hidden && Date.now() - lastRead >= 30000) flushSyncQueue(true);
   }
   document.addEventListener('visibilitychange', refreshOnReturn);
   window.addEventListener('focus', refreshOnReturn);
