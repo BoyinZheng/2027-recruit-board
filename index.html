@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f6f8"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="color-scheme" content="light"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r+uz0NJjtBD3X1HynfjCf6IHPQK9sVNDe8Br524NV9o='; style-src 'unsafe-inline'; connect-src 'self' https://nozexswalhkjuptchsmj.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rg+FsfDyuS05+0k9aggZA1nNEst81KKHt8GViGm2kSo='; style-src 'unsafe-inline'; connect-src 'self' https://nozexswalhkjuptchsmj.supabase.co; base-uri 'none'; form-action 'none'">
 <title>招聘总览看板</title><style>
 :root{color-scheme:light;--ink:#192d32;--muted:#65777a;--line:#e5eceb;--green:#176d58;--teal:#278a88;--red:#c33c45;--amber:#a15d0d;--bg:#f4f6f8;--shadow:0 8px 28px #1a38300d}
 *{box-sizing:border-box}
@@ -690,7 +690,8 @@ if (data.public) {
     try {
       const response = await fetch(url, {...options, signal:controller.signal});
       if (!response.ok) throw new Error(`同步失败（HTTP ${response.status}）`);
-      return response.status === 204 ? null : await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
     } catch (error) {
       if (error.name === 'AbortError') throw new Error('同步超时，本机更改已暂存。');
       if (error instanceof TypeError) throw new Error('网络连接失败，本机更改已暂存。');
